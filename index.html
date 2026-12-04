@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MolCraft KI – 3D Organischer Molekül-Konstruktor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Hintergrund-Glows -->
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="4.5" fill="url(#grad1)" />
+            <circle cx="7" cy="9" r="3" fill="#38bdf8" />
+            <circle cx="25" cy="9" r="3" fill="#a855f7" />
+            <circle cx="16" cy="27" r="3" fill="#22c55e" />
+            <path d="M9.5 11L13 13.8M22.5 11L19 13.8M16 20.5V24" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" />
+            <defs>
+              <linearGradient id="grad1" x1="11" y1="11" x2="21" y2="21">
+                <stop stop-color="#38bdf8" />
+                <stop offset="1" stop-color="#a855f7" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <h1>MolCraft <span class="accent">KI</span></h1>
+          <p class="subtitle">3D Molekül-Konstruktor für Organische Chemie</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="aiStatusBadge" class="status-pill" title="KI-Modus konfigurieren">
+          <span class="pulse-dot"></span>
+          <span id="aiStatusText">Chemie-KI + PubChem 3D</span>
+        </button>
+        <button id="openSettingsBtn" class="icon-btn" title="Gemini KI-Einstellungen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+          </svg>
+          <span>KI-Key</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Eingabebereich -->
+    <section class="search-section">
+      <form id="moleculeForm" class="search-bar" autocomplete="off">
+        <div class="search-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9.5 3h5M10 3v5.5L5.2 17.6A2.5 2.5 0 0 0 7.4 21h9.2a2.5 2.5 0 0 0 2.2-3.4L14 8.5V3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <input
+          id="moleculeInput"
+          type="text"
+          placeholder="Organische Struktur eingeben (z. B. Heptan, 2,2,4-Trimethylpentan, Benzol, Koffein)…"
+          value="Heptan"
+          aria-label="Organische Struktur eingeben"
+        />
+        <button id="buildBtn" type="submit" class="primary-btn">
+          <span class="btn-label">3D Konstruieren</span>
+          <span class="btn-spinner" aria-hidden="true"></span>
+        </button>
+      </form>
+
+      <div class="chips-row">
+        <span class="chips-label">Beispiele:</span>
+        <div class="chips-list" id="exampleChips">
+          <button type="button" class="chip active" data-query="Heptan">Heptan</button>
+          <button type="button" class="chip" data-query="2,2,4-Trimethylpentan">2,2,4-Trimethylpentan</button>
+          <button type="button" class="chip" data-query="Benzol">Benzol</button>
+          <button type="button" class="chip" data-query="Cyclohexan">Cyclohexan</button>
+          <button type="button" class="chip" data-query="Ethanol">Ethanol</button>
+          <button type="button" class="chip" data-query="But-2-en">But-2-en</button>
+          <button type="button" class="chip" data-query="Essigsäure">Essigsäure</button>
+          <button type="button" class="chip" data-query="Koffein">Koffein</button>
+          <button type="button" class="chip" data-query="Aspirin">Aspirin</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hauptbereich: 3D Viewport + Info-Sidebar -->
+    <main class="workspace">
+      <div class="viewport-card">
+        <div id="viewerContainer" class="viewer-container"></div>
+
+        <!-- KI Konstruktions-Fortschritt -->
+        <div id="aiProgressBanner" class="ai-progress hidden">
+          <div class="ai-progress-header">
+            <span class="ai-spark">✦</span>
+            <span id="aiProgressText">KI analysiert Struktur…</span>
+          </div>
+          <div class="ai-progress-track">
+            <div id="aiProgressBar" class="ai-progress-fill"></div>
+          </div>
+        </div>
+
+        <!-- Fehler-Toast -->
+        <div id="errorBanner" class="error-banner hidden" role="alert">
+          <span id="errorText"></span>
+          <button id="closeErrorBtn" type="button" aria-label="Schließen">✕</button>
+        </div>
+
+        <!-- Atom-Hover-Tooltip -->
+        <div id="atomTooltip" class="atom-tooltip hidden"></div>
+
+        <!-- Viewport Steuerleiste -->
+        <div class="viewport-toolbar">
+          <div class="segmented-control" role="group" aria-label="Darstellungsmodus">
+            <button type="button" class="seg-btn active" data-mode="ball-stick">Kugel-Stab</button>
+            <button type="button" class="seg-btn" data-mode="space-filling">Kalotten</button>
+            <button type="button" class="seg-btn" data-mode="wireframe">Skelett</button>
+          </div>
+
+          <div class="toolbar-divider"></div>
+
+          <div class="toolbar-actions">
+            <button type="button" id="toggleHighlightBtn" class="tool-btn highlight-btn" title="Bindungsarten & Funktionelle Gruppen farblich hinterlegen">
+              🎨 Gruppen & Bindungen
+            </button>
+            <button type="button" id="toggleRotateBtn" class="tool-btn active" title="Auto-Rotation umschalten">
+              ↻ Rotation
+            </button>
+            <button type="button" id="toggleThermalBtn" class="tool-btn active" title="Thermische Molekülbewegung">
+              〰 Thermik
+            </button>
+            <button type="button" id="replayAnimBtn" class="tool-btn" title="Konstruktionsanimation wiederholen">
+              ▶ Aufbau
+            </button>
+            <button type="button" id="resetCamBtn" class="tool-btn" title="Kamera zentrieren">
+              ⌖ Zentrieren
+            </button>
+            <button type="button" id="screenshotBtn" class="tool-btn" title="Als PNG speichern">
+              📷 PNG
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rechte Info-Sidebar -->
+      <aside class="info-panel">
+        <div class="panel-card">
+          <div class="mol-header">
+            <div>
+              <span id="molCategory" class="category-badge">Alkan</span>
+              <h2 id="molName">Heptan</h2>
+            </div>
+            <div id="molFormula" class="formula-badge">C<sub>7</sub>H<sub>16</sub></div>
+          </div>
+
+          <p id="molDescription" class="mol-description">
+            Unverzweigtes Alkan mit sieben Kohlenstoffatomen in charakteristischer 3D-Zickzack-Konformation.
+          </p>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <span class="metric-label">Molare Masse</span>
+              <span id="molMass" class="metric-value">100,21 g/mol</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Atome / Bindungen</span>
+              <span id="molCounts" class="metric-value">23 / 22</span>
+            </div>
+          </div>
+
+          <div class="source-row">
+            <span class="source-label">KI-Engine:</span>
+            <span id="molSource" class="source-value">Lokale Chemie-KI (VSEPR 3D)</span>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-title-row">
+            <h3>Bindungen &amp; Funktionelle Gruppen</h3>
+            <button type="button" id="sidebarHighlightBtn" class="mini-toggle-btn">Aus</button>
+          </div>
+          <div id="featuresLegend" class="features-legend"></div>
+        </div>
+
+        <div class="panel-card">
+          <h3>Elementverteilung (CPK)</h3>
+          <div id="elementLegend" class="element-legend"></div>
+        </div>
+
+        <div class="panel-card history-card">
+          <h3>Verlauf</h3>
+          <div id="historyList" class="history-list">
+            <span class="history-empty">Noch keine weiteren Moleküle</span>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Gemini KI-Einstellungen Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Gemini KI-Integration (Optional)</h3>
+        <button id="closeModalBtn" type="button" class="close-modal-btn" aria-label="Schließen">✕</button>
+      </div>
+      <p class="modal-desc">
+        MolCraft KI funktioniert sofort mit der eingebauten <strong>Chemie-KI (IUPAC + VSEPR 3D)</strong> und <strong>PubChem 3D</strong>.
+        Wenn du zusätzlich einen <strong>Google Gemini API-Key</strong> hinterlegst, versteht das Programm auch freie Beschreibungen
+        (z. B. <em>„ein verzweigtes Alkan mit 8 Kohlenstoffen“</em> oder <em>„das Molekül in scharfem Chili“</em>).
+      </p>
+      <label class="input-label" for="geminiKeyInput">Gemini API-Key (wird nur lokal im Browser gespeichert)</label>
+      <input
+        id="geminiKeyInput"
+        type="password"
+        class="modal-input"
+        placeholder="AIzaSy…"
+      />
+      <div class="modal-footer">
+        <button id="clearKeyBtn" type="button" class="secondary-btn">Key entfernen</button>
+        <button id="saveKeyBtn" type="button" class="primary-btn">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
